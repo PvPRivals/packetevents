@@ -74,9 +74,7 @@ public final class PacketEventsImplHelper {
         PacketSendEvent packetSendEvent = EventCreationUtil.createSendEvent(
                 channel, user, player, buffer, autoProtocolTranslation, connectionState);
         int processIndex = ByteBufHelper.readerIndex(buffer);
-        PacketEvents.getAPI().getEventManager().callEvent(packetSendEvent, () -> {
-            ByteBufHelper.readerIndex(buffer, processIndex);
-        }, clientListeners);
+        PacketEvents.getAPI().getEventManager().callPacketEvent(packetSendEvent, buffer, processIndex, clientListeners);
         if (!packetSendEvent.isCancelled()) {
             //Did they ever use a wrapper?
             if (packetSendEvent.getLastUsedWrapper() != null) {
@@ -128,9 +126,7 @@ public final class PacketEventsImplHelper {
         int preProcessIndex = ByteBufHelper.readerIndex(buffer);
         PacketReceiveEvent packetReceiveEvent = EventCreationUtil.createReceiveEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
         int processIndex = ByteBufHelper.readerIndex(buffer);
-        PacketEvents.getAPI().getEventManager().callEvent(packetReceiveEvent, () -> {
-            ByteBufHelper.readerIndex(buffer, processIndex);
-        }, clientListeners);
+        PacketEvents.getAPI().getEventManager().callPacketEvent(packetReceiveEvent, buffer, processIndex, clientListeners);
         if (!packetReceiveEvent.isCancelled()) {
             //Did they ever use a wrapper?
             if (packetReceiveEvent.getLastUsedWrapper() != null) {
