@@ -26,8 +26,7 @@ import com.github.retrooper.packetevents.event.simple.PacketHandshakeReceiveEven
 import com.github.retrooper.packetevents.event.simple.PacketHandshakeSendEvent;
 import com.github.retrooper.packetevents.event.simple.PacketLoginReceiveEvent;
 import com.github.retrooper.packetevents.event.simple.PacketLoginSendEvent;
-import com.github.retrooper.packetevents.event.simple.PacketPlayReceiveEvent;
-import com.github.retrooper.packetevents.event.simple.PacketPlaySendEvent;
+import com.github.retrooper.packetevents.event.simple.PlayEventPool;
 import com.github.retrooper.packetevents.event.simple.PacketStatusReceiveEvent;
 import com.github.retrooper.packetevents.event.simple.PacketStatusSendEvent;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
@@ -57,7 +56,7 @@ public final class EventCreationUtil {
             case LOGIN:
                 return new PacketLoginReceiveEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
             case PLAY:
-                return new PacketPlayReceiveEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
+                return PlayEventPool.receive(channel, user, player, buffer, autoProtocolTranslation);
             case CONFIGURATION:
                 return new PacketConfigReceiveEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
         }
@@ -80,7 +79,7 @@ public final class EventCreationUtil {
             case LOGIN:
                 return new PacketLoginSendEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
             case PLAY:
-                return new PacketPlaySendEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
+                return PlayEventPool.send(channel, user, player, buffer, autoProtocolTranslation);
             case CONFIGURATION:
                 return new PacketConfigSendEvent(channel, user, player, buffer, autoProtocolTranslation, connectionState);
         }

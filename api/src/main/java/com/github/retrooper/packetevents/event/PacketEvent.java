@@ -32,9 +32,13 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public abstract class PacketEvent implements CallableEvent {
 
-    private final long timestamp;
+    private long timestamp;
 
     public PacketEvent() {
+        resetTimestamp();
+    }
+
+    protected final void resetTimestamp() {
         TimeStampMode timeStampMode = PacketEvents.getAPI().getSettings()
                 .getTimeStampMode();
         switch (timeStampMode) {

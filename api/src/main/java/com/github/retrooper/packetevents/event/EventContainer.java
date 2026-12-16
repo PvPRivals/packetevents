@@ -21,6 +21,7 @@ package com.github.retrooper.packetevents.event;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.exception.InvalidHandshakeException;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NullMarked;
@@ -81,6 +82,15 @@ public class EventContainer {
      * @param postCallListenerAction The action to be run after all the listeners have finished processing
      */
     public void callEvent(PacketEvent event, @Nullable Runnable postCallListenerAction) {
+        dispatch(event, postCallListenerAction, null, 0);
+    }
+
+    void callEvent(PacketEvent event, Object buffer, int readerIndex) {
+        dispatch(event, null, buffer, readerIndex);
+    }
+
+    private void dispatch(PacketEvent event, @Nullable Runnable postCallListenerAction,
+                          @Nullable Object buffer, int readerIndex) {
         PacketProcessException error = null;
         for (PacketListenerCommon listener : listeners) {
             try {
@@ -92,9 +102,13 @@ public class EventContainer {
             } catch (Throwable t) {
                 logListenerFailure(t, "PacketEvents caught an unhandled exception while calling your listener.");
             }
-            if (postCallListenerAction != null) {
+            if (buffer != null || postCallListenerAction != null) {
                 try {
-                    postCallListenerAction.run();
+                    if (buffer != null) {
+                        ByteBufHelper.readerIndex(buffer, readerIndex);
+                    } else {
+                        postCallListenerAction.run();
+                    }
                 } catch (Throwable t) {
                     logListenerFailure(t, "PacketEvents caught an unhandled exception while resetting the packet buffer.");
                 }

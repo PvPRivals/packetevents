@@ -46,13 +46,13 @@ import java.util.List;
 @NullMarked
 public abstract class ProtocolPacketEvent extends PacketEvent implements PlayerEvent, CancellableEvent, UserEvent {
 
-    private final int packetID;
-    private final PacketTypeCommon packetType;
+    private int packetID;
+    private PacketTypeCommon packetType;
     private ServerVersion serverVersion;
 
-    private final Object channel;
-    private final ConnectionState connectionState;
-    private final User user;
+    private Object channel;
+    private ConnectionState connectionState;
+    private User user;
 
     private @UnknownNullability Object player;
     private Object byteBuf;
@@ -79,6 +79,13 @@ public abstract class ProtocolPacketEvent extends PacketEvent implements PlayerE
             @UnknownNullability Object player, Object byteBuf,
             boolean autoProtocolTranslation, ConnectionState connectionState
     ) throws PacketProcessException {
+        initialize(packetSide, channel, user, player, byteBuf, autoProtocolTranslation, connectionState);
+    }
+
+    protected final void initialize(
+            PacketSide packetSide, Object channel, User user, @UnknownNullability Object player,
+            Object byteBuf, boolean autoProtocolTranslation, ConnectionState connectionState
+    ) {
         this.channel = channel;
         this.user = user;
         this.player = player;
@@ -130,6 +137,27 @@ public abstract class ProtocolPacketEvent extends PacketEvent implements PlayerE
         this.connectionState = (packetType != null && packetType.getSide() == PacketSide.SERVER)
                 ? user.getEncoderState() : user.getDecoderState();
         this.cloned = true;
+    }
+
+    protected void clearForReuse() {
+        this.packetID = 0;
+        this.packetType = null;
+        this.serverVersion = null;
+        this.channel = null;
+        this.connectionState = null;
+        this.user = null;
+        this.player = null;
+        this.byteBuf = null;
+        this.cancel = false;
+        this.lastUsedWrapper = null;
+        this.postTasks = null;
+        this.cloned = false;
+        this.autoProtocolTranslation = false;
+    }
+
+    protected final void prepareForReuse() {
+        resetTimestamp();
+        this.needsReEncode = PacketEvents.getAPI().getSettings().reEncodeByDefault();
     }
 
     public void markForReEncode(boolean needsReEncode) {

@@ -24,13 +24,19 @@ import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.ProtocolVersion;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import io.github.retrooper.packetevents.util.protocolsupport.ProtocolSupportUtil;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
+import io.netty.channel.EventLoop;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 public class ProtocolManagerImpl implements ProtocolManager {
+    private static final boolean DEFER_LOCAL_TEST_PACKETS = Boolean.parseBoolean(
+            System.getProperty("packetevents.spigot.deferTestPacketSerialization", "true"));
+
     private ProtocolVersion platformVersion;
 
     //TODO Implement
@@ -44,6 +50,59 @@ public class ProtocolManagerImpl implements ProtocolManager {
             platformVersion = resolveVersionNoCache();
         }
         return platformVersion;
+    }
+
+    private static @Nullable EventLoop serializationLoop(Object channel) {
+        if (!DEFER_LOCAL_TEST_PACKETS || !(channel instanceof Channel)) {
+            return null;
+        }
+        Channel nettyChannel = (Channel) channel;
+        if (!nettyChannel.isRegistered()) {
+            return null;
+        }
+        EventLoop loop = nettyChannel.eventLoop();
+        return loop.inEventLoop() ? null : loop;
+    }
+
+    // Local experiment: callers hand off wrappers and their payloads without mutating them.
+    @Override
+    public void sendPacket(Object channel, PacketWrapper<?> wrapper) {
+        EventLoop loop = serializationLoop(channel);
+        if (loop == null) {
+            ProtocolManager.super.sendPacket(channel, wrapper);
+        } else {
+            loop.execute(() -> ProtocolManager.super.sendPacket(channel, wrapper));
+        }
+    }
+
+    @Override
+    public void sendPacketSilently(Object channel, PacketWrapper<?> wrapper) {
+        EventLoop loop = serializationLoop(channel);
+        if (loop == null) {
+            ProtocolManager.super.sendPacketSilently(channel, wrapper);
+        } else {
+            loop.execute(() -> ProtocolManager.super.sendPacketSilently(channel, wrapper));
+        }
+    }
+
+    @Override
+    public void writePacket(Object channel, PacketWrapper<?> wrapper) {
+        EventLoop loop = serializationLoop(channel);
+        if (loop == null) {
+            ProtocolManager.super.writePacket(channel, wrapper);
+        } else {
+            loop.execute(() -> ProtocolManager.super.writePacket(channel, wrapper));
+        }
+    }
+
+    @Override
+    public void writePacketSilently(Object channel, PacketWrapper<?> wrapper) {
+        EventLoop loop = serializationLoop(channel);
+        if (loop == null) {
+            ProtocolManager.super.writePacketSilently(channel, wrapper);
+        } else {
+            loop.execute(() -> ProtocolManager.super.writePacketSilently(channel, wrapper));
+        }
     }
 
     @Override
