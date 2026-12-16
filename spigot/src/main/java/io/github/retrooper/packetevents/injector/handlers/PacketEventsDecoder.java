@@ -19,6 +19,7 @@
 package io.github.retrooper.packetevents.injector.handlers;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.simple.PlayEventPool;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
 import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
@@ -59,6 +60,19 @@ public class PacketEventsDecoder extends MessageToMessageDecoder<ByteBuf> {
     }
 
     public void read(ChannelHandlerContext ctx, ByteBuf input, List<Object> out) throws Exception {
+        if (!PlayEventPool.ENABLED) {
+            readPacket(ctx, input, out);
+            return;
+        }
+        PlayEventPool pool = PlayEventPool.enter();
+        try {
+            readPacket(ctx, input, out);
+        } finally {
+            pool.exit();
+        }
+    }
+
+    private void readPacket(ChannelHandlerContext ctx, ByteBuf input, List<Object> out) throws Exception {
         try {
             // Without ViaVersion we still need to call previa listeners from the normal handler
             if (this.preVia == PreViaState.FALLBACK) {

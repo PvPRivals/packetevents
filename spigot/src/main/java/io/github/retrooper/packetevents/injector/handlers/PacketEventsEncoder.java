@@ -19,6 +19,7 @@
 package io.github.retrooper.packetevents.injector.handlers;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.simple.PlayEventPool;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.exception.InvalidDisconnectPacketSend;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
@@ -136,6 +137,19 @@ public class PacketEventsEncoder extends ChannelOutboundHandlerAdapter {
 
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+        if (!PlayEventPool.ENABLED) {
+            writePacket(ctx, msg, promise);
+            return;
+        }
+        PlayEventPool pool = PlayEventPool.enter();
+        try {
+            writePacket(ctx, msg, promise);
+        } finally {
+            pool.exit();
+        }
+    }
+
+    private void writePacket(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
         // if we are told to hold all messages, add them to the queue
         if (this.hold && msg instanceof ByteBuf) {
             this.queuedMessages.add(new QueuedMessage(msg, promise));

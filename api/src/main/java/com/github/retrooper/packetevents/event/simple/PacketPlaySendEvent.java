@@ -23,6 +23,7 @@ import com.github.retrooper.packetevents.exception.PacketProcessException;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
+import com.github.retrooper.packetevents.protocol.PacketSide;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.User;
@@ -54,6 +55,15 @@ public class PacketPlaySendEvent extends PacketSendEvent {
             @UnknownNullability Object player, Object byteBuf
     ) throws PacketProcessException {
         super(packetId, packetType, serverVersion, channel, user, player, byteBuf);
+    }
+
+    void reuse(Object channel, User user, @UnknownNullability Object player, Object buffer, boolean translating) {
+        prepareForReuse();
+        initialize(PacketSide.SERVER, channel, user, player, buffer, translating, ConnectionState.PLAY);
+    }
+
+    void recycle() {
+        clearForReuse();
     }
 
     @Override

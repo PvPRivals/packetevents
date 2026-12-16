@@ -70,6 +70,12 @@ public class EventManager {
         container.callEvent(event, postCallListenerAction);
     }
 
+    @ApiStatus.Internal
+    public final void callPacketEvent(ProtocolPacketEvent event, Object buffer, int readerIndex, boolean clientListeners) {
+        EventContainer container = clientListeners ? this.clientListeners : this.serverListeners;
+        container.callEvent(event, buffer, readerIndex);
+    }
+
     /**
      * @see EventContainer#registerListener(PacketListener, PacketListenerPriority)
      */

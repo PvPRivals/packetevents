@@ -62,6 +62,12 @@ public class PacketSendEvent extends ProtocolPacketEvent {
     }
 
     @Override
+    protected void clearForReuse() {
+        super.clearForReuse();
+        this.tasksAfterSend = null;
+    }
+
+    @Override
     public void call(PacketListenerCommon listener) {
         listener.onPacketSend(this);
     }
